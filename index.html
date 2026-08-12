@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CBDF · Classificação Brasileira de Diagnósticos Fisioterapêuticos</title>
+<meta name="description" content="Construtor de códigos da Classificação Brasileira de Diagnósticos Fisioterapêuticos (CBDF-1) — 36 códigos nos domínios Saúde, Deficiência, Mobilidade e Participação.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230b0b0c'/><text x='16' y='23' font-family='monospace' font-size='15' font-weight='bold' fill='%23ffc400' text-anchor='middle'>C</text></svg>">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+
+<a class="skip" href="#main" data-i18n="skip">Ir para o conteúdo</a>
+
+<header class="masthead">
+  <div class="wrap masthead__in">
+    <a class="brand" href="#/" data-route>
+      <span class="brand__mark">CBDF</span>
+      <span class="brand__txt">
+        <b>Diagnósticos Fisioterapêuticos</b>
+        <span data-i18n="brandSub">Classificação Brasileira · CBDF-1</span>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Principal">
+      <a href="#/" data-route data-i18n="navHome">Início</a>
+      <a href="#/classificador" data-route data-i18n="navBuild">Classificador</a>
+      <a href="#/buscar" data-route data-i18n="navSearch">Buscar</a>
+      <a href="#/sobre" data-route data-i18n="navAbout">Sobre</a>
+      <a href="#/colabore" data-route data-i18n="navHelp">Colabore</a>
+    </nav>
+
+    <div class="lang" role="group" aria-label="Idioma da interface / Interface language">
+      <button type="button" data-lang="pt" aria-pressed="true" lang="pt-BR">PT</button>
+      <button type="button" data-lang="es" aria-pressed="false" lang="es">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false" lang="en">EN</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ==================================================== HOME ========= -->
+  <section class="view" data-view="/" aria-labelledby="home-h">
+
+    <div class="hero">
+      <div class="wrap hero__in">
+        <div>
+          <p class="eyebrow" data-i18n="heroEyebrow">COFFITO · Resolução nº 555/2022 · atualização 2025</p>
+          <h1 id="home-h">
+            <span data-i18n="heroA">Todo diagnóstico</span>
+            <span class="plate" data-i18n="heroB">fisioterapêutico</span>
+            <span data-i18n="heroC">cabe em seis blocos.</span>
+          </h1>
+          <p class="hero__lede" data-i18n="heroLede">
+            A CBDF traduz o raciocínio clínico do fisioterapeuta em um código único e
+            rastreável. Escolha o domínio, o sistema, o status e os quatro blocos
+            de função — o código se monta sozinho.
+          </p>
+          <div class="hero__cta">
+            <a class="btn btn--solid" href="#/classificador" data-route data-i18n="ctaBuild">Montar um código →</a>
+            <a class="btn" href="#/buscar" data-route data-i18n="ctaBrowse">Explorar os 36 códigos</a>
+          </div>
+        </div>
+
+        <div>
+          <p class="eyebrow" style="margin-bottom:.7rem" data-i18n="flowTitle">Processo de gestão do paciente</p>
+          <div class="flow">
+            <div class="flow__row"><div class="flow__node flow__node--wide" data-step="1" data-i18n="fl1">Examinação</div></div>
+            <div class="flow__arrow">↓</div>
+            <div class="flow__row"><div class="flow__node flow__node--wide" data-step="2" data-i18n="fl2">Avaliação</div></div>
+            <div class="flow__arrow">↓</div>
+            <div class="flow__row">
+              <div class="flow__node" data-step="3" data-i18n="fl3">Diagnóstico</div>
+              <div class="flow__node" data-step="4" data-i18n="fl4">Prognóstico</div>
+            </div>
+            <div class="flow__arrow">↓</div>
+            <div class="flow__row"><div class="flow__node flow__node--wide" data-step="5" data-i18n="fl5">Intervenção</div></div>
+            <div class="flow__arrow">↓</div>
+            <div class="flow__row"><div class="flow__node flow__node--wide" data-step="6" data-i18n="fl6">Resultados</div></div>
+            <p class="flow__cap" data-i18n="flowCap">A CBDF ocupa o bloco «diagnóstico» — e alimenta todos os seguintes.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap" style="padding:0">
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="wrap">
+      <div class="prose" style="max-width:none">
+        <h2 style="border-top:0;padding-top:0" data-i18n="domTitle">Os quatro domínios</h2>
+        <p data-i18n="domLede">Cada domínio responde a uma pergunta clínica diferente. O prefixo da letra
+          já diz em qual deles você está.</p>
+        <div class="deck" id="deck"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================== CLASSIFICADOR ====== -->
+  <section class="view" data-view="/classificador" aria-labelledby="lab-h">
+    <div class="wrap">
+      <div class="lab">
+
+        <div class="lab__form">
+          <div class="sectionhead">
+            <h2 id="lab-h" data-i18n="labTitle">Classificador</h2>
+            <p class="eyebrow"><span id="progress">0</span>/6</p>
+          </div>
+
+          <form id="cascade" novalidate>
+
+            <div class="step" data-step="dominio">
+              <span class="step__n">·</span>
+              <label class="step__lbl" for="s-dominio" data-i18n="stDomain">Domínio
+                <span class="step__hint" data-i18n="stDomainH">Que tipo de pergunta clínica você está respondendo?</span>
+              </label>
+              <span class="field"><select class="ctl" id="s-dominio"></select></span>
+              <span class="step__err" data-err="dominio"></span>
+            </div>
+
+            <div class="step" data-step="codA1" hidden>
+              <span class="step__n">1</span>
+              <label class="step__lbl" for="s-codA1" data-i18n="stCode">Código · sistema orgânico
+                <span class="step__hint" data-i18n="stCodeH">Primeiro bloco do código.</span>
+              </label>
+              <span class="field"><select class="ctl" id="s-codA1"></select></span>
+              <span class="step__err" data-err="codA1"></span>
+            </div>
+
+            <div class="step" data-step="codA2" hidden>
+              <span class="step__n">2</span>
+              <label class="step__lbl" for="s-codA2"><span data-i18n="stStatus">Status</span> <span id="tipoAval" class="mono"></span>
+                <span class="step__hint" data-i18n="stStatusH">Situação cinético-funcional identificada.</span>
+              </label>
+              <span class="field"><select class="ctl" id="s-codA2"></select></span>
+              <div id="sub-status"></div>
+              <span class="step__err" data-err="codA2"></span>
+            </div>
+
+            <div class="step" data-step="codB1" hidden>
+              <span class="step__n">3</span>
+              <label class="step__lbl" for="s-codB1"><span data-lbl="B1">—</span></label>
+              <span class="field"><select class="ctl" id="s-codB1"></select></span>
+              <div id="sub-B1"></div>
+              <span class="step__err" data-err="codB1"></span>
+            </div>
+
+            <div class="step" data-step="codB2" hidden>
+              <span class="step__n">4</span>
+              <label class="step__lbl" for="s-codB2"><span data-lbl="B2">—</span></label>
+              <span class="field"><select class="ctl" id="s-codB2"></select></span>
+              <div id="sub-B2"></div>
+              <span class="step__err" data-err="codB2"></span>
+            </div>
+
+            <div class="step" data-step="codB3" hidden>
+              <span class="step__n">5</span>
+              <label class="step__lbl" for="s-codB3"><span data-lbl="B3">—</span></label>
+              <span class="field"><select class="ctl" id="s-codB3"></select></span>
+              <div id="sub-B3"></div>
+              <span class="step__err" data-err="codB3"></span>
+            </div>
+
+            <div class="step" data-step="codB4" hidden>
+              <span class="step__n">6</span>
+              <label class="step__lbl" for="s-codB4"><span data-lbl="B4">—</span></label>
+              <span class="field"><select class="ctl" id="s-codB4"></select></span>
+              <div id="sub-B4"></div>
+              <span class="step__err" data-err="codB4"></span>
+            </div>
+
+            <div class="formactions">
+              <button class="btn btn--sig" type="submit" data-i18n="btnGen">Gerar código CBDF</button>
+              <button class="btn btn--ghost" type="button" id="btn-reset" data-i18n="btnReset">Limpar formulário</button>
+            </div>
+          </form>
+
+          <div id="result-slot" aria-live="polite"></div>
+
+          <section class="group" aria-labelledby="grp-h">
+            <div class="sectionhead">
+              <h2 id="grp-h" data-i18n="grpTitle">Grupo de consulta</h2>
+              <p class="eyebrow"><span id="grp-count">0</span> <span id="grp-items">itens</span></p>
+            </div>
+            <ul class="grouplist" id="grouplist"></ul>
+            <div class="groupactions" id="groupactions" hidden>
+              <button class="btn btn--sm" type="button" id="btn-copy" data-i18n="btnCopy">Copiar</button>
+              <button class="btn btn--sm" type="button" id="btn-csv" data-i18n="btnCsv">Baixar CSV</button>
+              <button class="btn btn--sm" type="button" id="btn-print" data-i18n="btnPrint">Imprimir</button>
+              <button class="btn btn--sm" type="button" id="btn-clear" data-i18n="btnClear">Esvaziar</button>
+            </div>
+          </section>
+        </div>
+
+        <aside class="lab__side" aria-label="Código em construção">
+          <div class="plateboard" id="plateboard">
+            <div class="plateboard__hd"><span class="dot"></span><span data-i18n="plateHd">Código em construção</span></div>
+            <div class="code mono" id="code"></div>
+            <p class="plateboard__desc" id="codedesc"></p>
+            <ul class="legend" id="legend"></ul>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================================================== BUSCAR ======= -->
+  <section class="view" data-view="/buscar" aria-labelledby="find-h">
+    <div class="wrap">
+      <div style="padding-block:clamp(1.4rem,3vw,2.4rem)">
+        <div class="sectionhead">
+          <h2 id="find-h" data-i18n="findTitle">Buscar na classificação</h2>
+          <p class="eyebrow"><span id="find-count">36</span> <span id="find-res">resultados</span></p>
+        </div>
+
+        <div class="searchbar">
+          <span class="field field--text">
+            <input class="ctl" type="search" id="q" autocomplete="off"
+                   placeholder="Ex.: S03, joelho, marcha, respiratória…">
+          </span>
+          <button class="btn" type="button" id="btn-qclear" data-i18n="btnClearQ">Limpar</button>
+        </div>
+
+        <div class="chips" id="chips"></div>
+        <div class="cards" id="cards"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== SOBRE ======= -->
+  <section class="view" data-view="/sobre" aria-labelledby="about-h">
+    <div class="wrap">
+      <article class="prose">
+        <p class="eyebrow">CBDF-1 · 2025</p>
+        <h1 id="about-h" data-i18n="abTitle">Sobre a CBDF</h1>
+
+        <p data-i18n="abP1">A <strong>Classificação Brasileira de Diagnósticos Fisioterapêuticos</strong>,
+          instituída pelo COFFITO por meio da Resolução nº 555/2022, organiza e caracteriza
+          os diagnósticos fisioterapêuticos a partir do modelo biopsicossocial, alinhando-se
+          à Classificação Internacional de Funcionalidade, Incapacidade e Saúde (CIF) e
+          incorporando as especificidades técnico-científicas da prática fisioterapêutica.</p>
+
+        <p data-i18n="abP2">A CBDF é complementar ao Referencial Brasileiro de Procedimentos
+          Fisioterapêuticos (RBPF): ela nomeia o problema, e o RBPF orienta a conduta.
+          Juntos, sustentam a sistematização e a autonomia da profissão.</p>
+
+        <p data-i18n="abP3">Com a primeira atualização (CBDF-1), a classificação foi ampliada
+          com novos capítulos e conceitos, ganhando abrangência e detalhe na descrição e
+          no registro dos diagnósticos.</p>
+
+        <h2 data-i18n="abAnatomy">Anatomia de um código</h2>
+        <p data-i18n="abAnatomyP">Todo código CBDF tem sempre seis blocos, separados por ponto:</p>
+
+        <p class="mono" style="font-size:1.5rem;font-weight:600;letter-spacing:-.03em;margin-bottom:1rem">
+          S03<span style="color:var(--ink-20)">.</span>01<span style="color:var(--ink-20)">.</span>1<span style="color:var(--ink-20)">.</span>2<span style="color:var(--ink-20)">.</span>0<span style="color:var(--ink-20)">.</span>3
+        </p>
+
+        <ol>
+          <li><b>S03</b> <span data-i18n="abL1">Domínio + sistema orgânico. A letra diz o domínio (S, D, M, P) e os dois dígitos, o sistema.</span></li>
+          <li><b>01</b> <span data-i18n="abL2">Status — a situação cinético-funcional identificada (risco, funcional, restrição…).</span></li>
+          <li><b>1</b> <span data-i18n="abL3">Bloco 1 de função/estrutura.</span></li>
+          <li><b>2</b> <span data-i18n="abL4">Bloco 2 de função/estrutura.</span></li>
+          <li><b>0</b> <span data-i18n="abL5">Bloco 3 de função/estrutura.</span></li>
+          <li><b>3</b> <span data-i18n="abL6">Bloco 4 — geralmente segmento corporal ou detalhamento específico.</span></li>
+        </ol>
+
+        <h2 data-i18n="abQual">A escala de qualificadores</h2>
+        <p data-i18n="abQualP">Dentro dos blocos, os dígitos seguem a lógica da CIF:</p>
+        <ol>
+          <li><b>0</b> <span data-i18n="abQ0">Sem alteração / preservado</span></li>
+          <li><b>1</b> <span data-i18n="abQ1">Leve</span></li>
+          <li><b>2</b> <span data-i18n="abQ2">Moderada</span></li>
+          <li><b>3</b> <span data-i18n="abQ3">Grave</span></li>
+          <li><b>4</b> <span data-i18n="abQ4">Completa</span></li>
+          <li><b>8</b> <span data-i18n="abQ8">Não especificada</span></li>
+          <li><b>9</b> <span data-i18n="abQ9">Não aplicável</span></li>
+        </ol>
+
+        <div class="notice" data-i18n="abNotice">
+          <strong>Aviso.</strong> Esta é uma reconstrução independente da plataforma pública
+          da CBDF, feita para estudo e demonstração. Os dados clínicos reproduzem a
+          classificação publicada pelo COFFITO; para uso oficial, consulte
+          <a href="https://cbdf.coffito.gov.br/" target="_blank" rel="noopener">cbdf.coffito.gov.br</a>.
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================================================== COLABORE ======= -->
+  <section class="view" data-view="/colabore" aria-labelledby="help-h">
+    <div class="wrap">
+      <article class="prose">
+        <p class="eyebrow" data-i18n="hpEyebrow">Construção contínua</p>
+        <h1 id="help-h" data-i18n="hpTitle">Colabore com a CBDF</h1>
+        <p data-i18n="hpP1">A CBDF está em constante construção e aprimoramento. Fisioterapeutas,
+          docentes, pesquisadores e estudantes podem propor novos códigos, ajustes de redação,
+          qualificadores adicionais ou correções técnicas.</p>
+
+        <h2 data-i18n="hpForm">Envie uma sugestão</h2>
+        <form id="suggest">
+          <div class="calcgrid" style="margin-bottom:1rem">
+            <div>
+              <label for="sg-nome" data-i18n="hpName">Nome</label>
+              <span class="field field--text"><input class="ctl" id="sg-nome" required></span>
+            </div>
+            <div>
+              <label for="sg-tipo" data-i18n="hpType">Tipo de contribuição</label>
+              <span class="field"><select class="ctl" id="sg-tipo">
+                <option data-i18n="hpT1">Novo código</option>
+                <option data-i18n="hpT2">Ajuste de descrição</option>
+                <option data-i18n="hpT3">Novo qualificador</option>
+                <option data-i18n="hpT4">Correção técnica</option>
+              </select></span>
+            </div>
+            <div>
+              <label for="sg-cod" data-i18n="hpCode">Código relacionado</label>
+              <span class="field field--text"><input class="ctl" id="sg-cod" placeholder="Ex.: M04"></span>
+            </div>
+          </div>
+          <label for="sg-msg" data-i18n="hpMsg" style="display:block;font-size:.76rem;font-weight:700;margin-bottom:.3rem">Sua proposta</label>
+          <span class="field field--text">
+            <textarea class="ctl" id="sg-msg" rows="5" required></textarea>
+          </span>
+          <div class="formactions">
+            <button class="btn btn--sig" type="submit" data-i18n="hpSend">Registrar sugestão</button>
+          </div>
+        </form>
+        <div id="sg-out"></div>
+
+        <div class="notice" style="margin-top:2rem" data-i18n="hpNotice">
+          <strong>Nesta réplica</strong>, as sugestões ficam salvas apenas no seu navegador —
+          nada é enviado a nenhum servidor. Para contribuir oficialmente, use os canais do COFFITO.
+        </div>
+      </article>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <div>
+      <b data-i18n="ftA">Sobre esta réplica</b>
+      <p data-i18n="ftAp">Reconstrução independente da plataforma CBDF com identidade visual
+        derivada do material CIF/UMA. Uso educativo.</p>
+    </div>
+    <div>
+      <b data-i18n="ftB">Fonte normativa</b>
+      <p>COFFITO — Resolução nº 555/2022 · CBDF-1 (2025)<br>
+        <a href="https://cbdf.coffito.gov.br/" target="_blank" rel="noopener">cbdf.coffito.gov.br</a></p>
+    </div>
+    <div>
+      <b data-i18n="ftC">Dados</b>
+      <p><span id="ft-stats">—</span><br><span data-i18n="ftCp">Tudo roda no seu navegador, sem rede.</span></p>
+    </div>
+  </div>
+</footer>
+
+<button class="fab" type="button" id="fab" aria-haspopup="dialog">
+  <span aria-hidden="true">∑</span> <span data-i18n="fabTxt">Calculadora de qualificadores</span>
+</button>
+
+<!-- ================================================== CALCULADORA ====== -->
+<div class="overlay" id="calc" hidden role="dialog" aria-modal="true" aria-labelledby="calc-h">
+  <div class="modal">
+    <div class="modal__hd">
+      <div>
+        <h2 id="calc-h" data-i18n="cTitle">Calculadora de qualificadores</h2>
+        <p data-i18n="cLede">Ferramenta auxiliar para interpretar escores de instrumentos de avaliação.
+          As correspondências têm caráter exclusivamente interpretativo e não constituem
+          equivalências psicométricas nem evidências de validade.</p>
+      </div>
+      <button class="modal__x" type="button" id="calc-x" aria-label="Fechar">×</button>
+    </div>
+
+    <div class="modal__body">
+      <div class="calcgrid">
+        <div>
+          <label for="c-inst" data-i18n="cInst">Instrumento</label>
+          <span class="field field--text"><input class="ctl" id="c-inst" placeholder="Ex.: Berg"></span>
+        </div>
+        <div>
+          <label for="c-dir" data-i18n="cDir">Direção</label>
+          <span class="field"><select class="ctl" id="c-dir">
+            <option value="I" data-i18n="cDirI">Indireta</option>
+            <option value="D" data-i18n="cDirD">Direta</option>
+          </select></span>
+          <span class="hint" id="c-dirhint"></span>
+        </div>
+        <div>
+          <label for="c-none" data-i18n="cNone">Sem alteração</label>
+          <span class="field field--text"><input class="ctl" type="number" id="c-none"></span>
+          <span class="hint" data-i18n="cNoneH">Valor do instrumento onde não há nenhuma alteração.</span>
+        </div>
+        <div>
+          <label for="c-full" data-i18n="cFull">Alteração completa</label>
+          <span class="field field--text"><input class="ctl" type="number" id="c-full"></span>
+          <span class="hint" data-i18n="cFullH">Valor onde há o maior nível de alteração.</span>
+        </div>
+        <div>
+          <label for="c-score" data-i18n="cScore">Resultado obtido</label>
+          <span class="field field--text"><input class="ctl" type="number" id="c-score"></span>
+        </div>
+      </div>
+
+      <div id="c-out"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="assertive"></div>
+
+<script src="assets/data.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

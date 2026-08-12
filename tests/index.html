@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CBDF · verification suite</title>
+<style>
+  :root { --ink:#0b0b0c; --ok:#1f9e8c; --bad:#c0341b; --rule:#d8d7d2; --warm:#f5f4f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 "Archivo","Segoe UI",system-ui,sans-serif; color:var(--ink); background:#fff; }
+  header { background:var(--ink); color:#fff; padding:1.4rem clamp(1rem,4vw,2.5rem); }
+  header h1 { margin:0; font-size:1.3rem; letter-spacing:-.02em; }
+  header p { margin:.4rem 0 0; font-size:.82rem; color:#a8a8b0; max-width:70ch; }
+  main { padding:clamp(1rem,4vw,2.5rem); max-width:1100px; }
+  #summary { display:flex; flex-wrap:wrap; gap:1px; background:var(--rule); border:2px solid var(--ink); margin-bottom:1.6rem; }
+  #summary div { background:#fff; padding:.9rem 1.2rem; flex:1 1 130px; }
+  #summary b { display:block; font:600 1.8rem/1 "IBM Plex Mono",ui-monospace,monospace; letter-spacing:-.03em; }
+  #summary span { font-size:.72rem; text-transform:uppercase; letter-spacing:.12em; color:#7e7e86; }
+  #summary .verdict b { font-size:1.25rem; line-height:1.4; }
+  h2 { font-size:.95rem; margin:1.8rem 0 .5rem; padding-bottom:.4rem; border-bottom:2px solid var(--ink); letter-spacing:-.01em; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  td { padding:.5rem .6rem; border-bottom:1px solid var(--rule); vertical-align:top; }
+  td.s { width:3.2rem; font:600 .78rem/1.5 "IBM Plex Mono",ui-monospace,monospace; }
+  .pass td.s { color:var(--ok); }
+  .fail td.s { color:var(--bad); }
+  .fail { background:#fbe6e2; }
+  td.d { color:#7e7e86; font:.78rem/1.5 "IBM Plex Mono",ui-monospace,monospace; width:38%; word-break:break-word; }
+  .fail td.d { color:var(--bad); }
+  #app { width:1280px; height:900px; border:0; position:fixed; left:-4000px; top:0; }
+  footer { padding:0 clamp(1rem,4vw,2.5rem) 3rem; font-size:.78rem; color:#7e7e86; max-width:80ch; }
+  code { background:var(--warm); padding:.1em .35em; font-family:"IBM Plex Mono",ui-monospace,monospace; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CBDF · verification suite</h1>
+  <p>Drives the real application in a hidden frame — no mocks and no re-implemented logic.
+     Every figure quoted in <code>README.md</code> §7 is produced by this run.</p>
+</header>
+
+<main>
+  <div id="summary"><div><b id="s-run">…</b><span>running</span></div></div>
+  <div id="report"></div>
+</main>
+
+<footer>
+  <p>Must be served over HTTP (<code>npx serve -l 4321 .</code> then open
+     <code>/tests/</code>) — the suite reaches into the frame, which the
+     <code>file://</code> origin policy forbids.</p>
+</footer>
+
+<iframe id="app" src="../index.html" title="Application under test"></iframe>
+
+<script src="suite.js"></script>
+<script>
+(function () {
+  var frame = document.getElementById('app');
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function render(groups, ms) {
+    var total = 0, passed = 0;
+    groups.forEach(function (g) {
+      g.checks.forEach(function (c) { total++; if (c.pass) passed++; });
+    });
+    var failed = total - passed;
+
+    document.getElementById('summary').innerHTML =
+      '<div><b>' + total + '</b><span>checks</span></div>' +
+      '<div><b style="color:var(--ok)">' + passed + '</b><span>passed</span></div>' +
+      '<div><b style="color:' + (failed ? 'var(--bad)' : 'var(--ok)') + '">' + failed + '</b><span>failed</span></div>' +
+      '<div><b>' + ms + '</b><span>ms</span></div>' +
+      '<div class="verdict"><b style="color:' + (failed ? 'var(--bad)' : 'var(--ok)') + '">' +
+        (failed ? 'FAIL' : 'ALL PASS') + '</b><span>verdict</span></div>';
+
+    document.getElementById('report').innerHTML = groups.map(function (g) {
+      return '<h2>' + esc(g.name) + '</h2><table><tbody>' + g.checks.map(function (c) {
+        return '<tr class="' + (c.pass ? 'pass' : 'fail') + '">' +
+          '<td class="s">' + (c.pass ? 'PASS' : 'FAIL') + '</td>' +
+          '<td>' + esc(c.label) + '</td>' +
+          '<td class="d">' + esc(c.detail) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    }).join('');
+
+    document.title = (failed ? failed + ' FAILED · ' : 'all pass · ') + 'CBDF verification';
+    window.__SUITE_DONE__ = { total: total, passed: passed, failed: failed, ms: ms, groups: groups };
+  }
+
+  frame.addEventListener('load', function () {
+    var t0 = performance.now();
+    var win = frame.contentWindow;
+    var boot = setInterval(function () {
+      if (!win.__cbdf) return;                 // wait for the app to finish booting
+      clearInterval(boot);
+      Promise.resolve()
+        .then(function () { return window.CBDF_SUITE.run(win); })
+        .catch(function (e) {
+          window.CBDF_SUITE.results().push({
+            name: 'Suite crashed', checks: [{ label: 'unhandled error', pass: false, detail: e && e.message }]
+          });
+        })
+        .then(function () {
+          render(window.CBDF_SUITE.results(), Math.round(performance.now() - t0));
+        });
+    }, 40);
+  });
+})();
+</script>
+</body>
+</html>
