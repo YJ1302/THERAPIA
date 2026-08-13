@@ -1,14 +1,16 @@
-# An open, offline-first reimplementation of the Brazilian Classification of Physiotherapy Diagnoses (CBDF-1)
+# An open, offline-first reimplementation of the CBDF-1 classification and the ICF Core Set documentation forms
 
-A dependency-free web application that reconstructs the diagnostic coding
-workflow of the CBDF — the classification instituted by COFFITO through
-Resolution no. 555/2022 and revised as CBDF-1 (2025) — with an independent
+A dependency-free web application that reconstructs two complementary
+functioning-assessment instruments: the **CBDF** — the physiotherapy diagnosis
+classification instituted by COFFITO through Resolution no. 555/2022 and
+revised as CBDF-1 (2025) — and the **ICF Core Set documentation forms**
+published by the ICF Research Branch. Both are delivered with an independent
 visual system, a trilingual interface, and a reviewer-runnable verification
 suite.
 
 **Status:** research prototype · educational and demonstration use
 **Live entry point:** `index.html` (no build step, no server required)
-**Verification:** 39/39 browser checks + headless dataset check, both reproducible (§7)
+**Verification:** 50/50 browser checks + headless dataset check, both reproducible (§7)
 
 ---
 
@@ -20,6 +22,7 @@ suite.
 4. [Data provenance](#4-data-provenance)
 5. [Data model](#5-data-model)
 6. [Formal specification of the algorithms](#6-formal-specification-of-the-algorithms)
+6b. [The ICF Core Set forms](#6b-the-icf-core-set-forms)
 7. [Verification and validation](#7-verification-and-validation)
 8. [Software architecture](#8-software-architecture)
 9. [Limitations and threats to validity](#9-limitations-and-threats-to-validity)
@@ -52,9 +55,12 @@ workflow as a static web application. It provides:
 - a **collection workspace** with CSV export for multi-code patient records;
 - a **trilingual interface** (Portuguese, Spanish, English) that deliberately
   leaves the normative clinical content untranslated;
+- an **ICF Core Set documentation form builder** (§6b): 90 Core Sets,
+  1,480 ICF categories, per-component qualifier scales, autosaving answers
+  and CSV/print export;
 - a **verification suite** that drives the real application rather than mocks.
 
-The whole application is 4 files and ~193 kB uncompressed, runs from the
+The whole application is 6 files and ~484 kB uncompressed, runs from the
 filesystem with no network access, and stores nothing outside the user's
 browser.
 
@@ -74,13 +80,25 @@ browser.
 The full inventory is in [`docs/code-inventory.md`](docs/code-inventory.md)
 (Appendix A), generated from the data itself.
 
+### ICF Core Sets at a glance
+
+| Quantity | Value |
+|---|---:|
+| Core Sets | 90 |
+| Groups (condition families) | 6 |
+| ICF categories in the catalogue | 1,480 |
+| Distinct categories used by Core Sets | 500 |
+| Core Set membership rows | 5,199 |
+| Core Set size | 7–168 categories |
+| Editions captured | Spanish, English |
+
 ---
 
 ## 2. Statement of need
 
 Diagnostic classifications only deliver their benefit — comparability across
 clinicians, services and studies — when practitioners can actually apply them
-correctly and consistently. Three obstacles are typical, and all three are
+correctly and consistently. Four obstacles are typical, and all four are
 addressable in software:
 
 1. **Combinatorial load.** A CBDF code requires six coordinated decisions drawn
@@ -94,12 +112,19 @@ addressable in software:
    settings with unreliable connectivity, both benefit from an artefact that
    runs offline and can be inspected end-to-end.
 
-This project addresses all three in a form that is auditable: every clinical
-string is in a single readable data module, every algorithm is specified in §6,
-and every behavioural claim is re-executable by a reviewer in under two seconds
-(§7). It is also, to our knowledge, the first openly documented description of
-the CBDF code-composition and qualifier-banding rules in a form independent of
-the original site's minified bundle.
+4. **Assembling a documentation form by hand is error-prone.** An ICF Core Set
+   may run to 168 categories, several Core Sets are routinely combined, and the
+   rating scale is *not* uniform — Activities and Participation takes two
+   ratings per category, environmental factors take a signed one. A builder
+   that enforces the right scale per component removes a class of silent
+   recording errors.
+
+This project addresses all four in a form that is auditable: every clinical
+string is in a single readable data module, every algorithm is specified in §6
+and §6b, and every behavioural claim is re-executable by a reviewer in under a
+second (§7). It is also, to our knowledge, the first openly documented
+description of the CBDF code-composition and qualifier-banding rules in a form
+independent of the original site's minified bundle.
 
 **Intended users.** Physiotherapy students and educators; researchers coding
 functional data; developers building health-record integrations who need a
@@ -180,6 +205,52 @@ disagree with the register it claims to mirror. Observed deviations are listed
 in §7.4 and asserted by `tests/data-check.js`.
 
 ---
+
+### 4.4 Second source: the ICF Core Sets
+
+| Step | Detail |
+|---|---|
+| Source | <https://icf-core-sets.org/> — the ICF Research Branch's public form generator |
+| Accessed | 2026-08-12 |
+| Method | Sequential form POSTs to `page2.php` for each of the 90 Core Sets, in the Spanish and English editions; option rows parsed and normalised |
+| Editions | `es` and `en` captured (`de` and `fr` also exist upstream; **there is no Portuguese edition**) |
+| Extractor | [`tools/extract-coresets.js`](tools/extract-coresets.js) — re-runnable |
+| Result checksum | `assets/coresets.js` · SHA-256 `80fff845fd0abae50a3814fdcefe448f5ea91b82cd0def5726591519835b7f82` |
+
+Two independent cross-checks are built into the extractor and abort the run on
+failure:
+
+- **Composition invariance across editions.** A Core Set is the same research
+  artefact whichever language renders it, so the 90 code lists captured in
+  Spanish must equal those captured in English. They do, exactly.
+- **Generic Set agreement.** The `(G)` markers the site sprinkles through every
+  Core Set are produced independently of the Generic-7 Core Set's own
+  membership list. Both resolve to the same seven categories
+  (`b130 b152 b280 d230 d450 d455 d850`), matching the site's own footnote.
+
+### 4.5 Three parsing traps in the Core Set data
+
+Recorded because each one silently corrupts the capture rather than failing
+loudly, and each was caught only by asserting an expected shape:
+
+1. **Block ranges.** Rows such as `d810-d839 Educación` are ICF *block
+   ranges*, not leaf categories. A naive `^[a-z]\d+` parser rejects them, and
+   six Core Sets contain one.
+2. **Chapter codes.** Rows such as `d7` and `e1` are ICF *chapters*. They do
+   not appear in the master category catalogue at all, so a membership check
+   against that catalogue flags them as dangling references when they are
+   legitimate.
+3. **Headings are not identifiable by wording.** Three real Core Sets begin
+   with "Conjunto" and one real heading does not, so any text rule tuned to
+   one misclassifies the other — and the wording changes per language anyway.
+   The reliable signal is structural: a heading is always immediately preceded
+   by an empty spacer `<option>`.
+
+The editions also differ: the English master catalogue lists 1,461 categories
+to Spanish's 1,424, the surplus being block-range rows Spanish omits. That is
+an upstream difference and is preserved, not reconciled. What the extractor
+*does* enforce is narrower and sufficient: every category actually referenced
+by a Core Set must be titled in every captured edition (all 500 are).
 
 ## 5. Data model
 
@@ -339,6 +410,70 @@ and breaks the offsets.
 
 ---
 
+## 6b. The ICF Core Set forms
+
+### 6b.1 What a Core Set is
+
+An ICF Core Set is a short list of ICF categories selected by expert consensus
+as the minimum sufficient description of functioning for a given condition or
+context. It converts the ICF's ~1,400 categories into a workable instrument.
+This build carries 90 of them across six families (musculoskeletal,
+cardiopulmonary, neurological, neurodevelopmental/psychiatric, general, other),
+ranging from 7 categories (the Generic Set) to 168.
+
+### 6b.2 Building a form
+
+The builder is a three-step pipeline:
+
+```
+select Core Sets  →  merge & adjust categories  →  rate and export
+     (1..n)            union, de-duplicated           per-component scale
+```
+
+Selecting several Core Sets takes the **union** of their categories,
+de-duplicated, ordered `b → s → d → e` then by code. Categories may be dropped,
+restored, or added from the full 1,480-category catalogue.
+
+### 6b.3 The qualifier scales — why they differ
+
+This is the part of the module that most rewards precision. The reference form
+uses a **different rating scale per ICF component**, and the differences are
+clinically meaningful rather than cosmetic:
+
+| Component | Ratings per category | Scale | Free-text prompt |
+|---|---|---|---|
+| `b` Body functions | 1 | `0 1 2 3 4 8 9` | problem |
+| `s` Body structures | 1 | `0 1 2 3 4 8 9` | problem |
+| `d` Activities & participation | **2** — Performance (D) and Capacity (C) | `0 1 2 3 4 8 9` each | problem |
+| `e` Environmental factors | 1 | `+4 +3 +2 +1 0 1 2 3 4 8 9` | facilitator/barrier |
+
+Two consequences follow, and both are asserted in T10:
+
+- **Activities and Participation is rated twice.** The ICF separates
+  *performance* (what the person does in their actual environment) from
+  *capacity* (what they can do unassisted). Collapsing them to one rating
+  destroys the distinction the component exists to record. Completion
+  accounting therefore charges each `d` category two ratings, and the CSV gives
+  Performance and Capacity their own columns.
+- **Environmental factors are signed.** The same category can be a barrier or a
+  facilitator; `+3` and `3` are opposite findings, not variants of one. A form
+  offering only the unsigned scale cannot express half of what the component is
+  for.
+
+Every category additionally records up to four **sources of information**
+(medical record, patient-reported questionnaire, clinical examination,
+technical investigation) and a free-text note, matching the reference form.
+
+### 6b.4 Language handling
+
+The source publishes in Spanish, English, German and French — **not
+Portuguese**. The interface follows the app's PT/ES/EN switch, but the ICF
+category titles can only follow an edition that exists. Portuguese therefore
+falls back to Spanish for category titles, and the interface says so in a
+visible notice rather than leaving the user to infer it. Section headings,
+prompts and scale labels *are* rendered in Portuguese, since those are
+interface text rather than category identifiers.
+
 ## 7. Verification and validation
 
 All numbers below are produced by executing the suites in this repository. No
@@ -375,11 +510,12 @@ composition and banding functions it exercises are the ones the user runs.
 | T7 Retrieval | 6 | Exact lookup, folding, conjunction, faceting, empty state, hand-off |
 | T8 Collection & persistence | 2 | Add → persist → remove; post-filing reset |
 | T9 Accessibility & structure | 4 | Labelling, dialog semantics, live regions, 375 px reflow |
+| T10 ICF Core Set forms | 11 | Catalogue integrity, per-component scales, merge, completion accounting, export shape, language fallback |
 
 ### 7.3 Result
 
 ```
-39 checks · 39 passed · 0 failed · ~1.4 s        (tests/index.html)
+50 checks · 50 passed · 0 failed · ~0.8 s        (tests/index.html)
 PASSED — every structural invariant holds        (tests/data-check.js)
 ```
 
@@ -394,6 +530,12 @@ Coverage highlights:
 - **The severity scale is checked for total coverage**, not just spot values:
   all 57 discrete Berg scores map to exactly one band.
 - **The domain facets partition the corpus exactly** (10 + 10 + 9 + 7 = 36).
+- **Every Core Set membership row resolves.** All 5,199 rows across 90 Core
+  Sets reference a category that exists and is titled in both captured
+  editions.
+- **The per-component rating scales are asserted against the reference form's
+  scales**, not against the module's own constants — including the two-row
+  Performance/Capacity structure and the signed environmental scale.
 
 ### 7.4 Known upstream deviations, reproduced verbatim
 
@@ -423,13 +565,16 @@ of the implementation to the specification in §6** and to the source data. See
 ```
 index.html                 markup; all five views; no framework
 assets/styles.css          design system (§10)
-assets/data.js             generated classification data — do not hand-edit
+assets/data.js             generated CBDF data — do not hand-edit
+assets/coresets.js         generated ICF Core Set data — do not hand-edit
 assets/i18n.js             interface strings, pt / es / en (§11)
 assets/app.js              router, cascade, retrieval, calculator, persistence
+assets/coresets-ui.js      the ICF Core Set form builder (§6b)
 tests/index.html           browser suite runner
 tests/suite.js             39 checks against the live application
 tests/data-check.js        headless dataset integrity check (CI-friendly)
 tools/build-inventory.js   regenerates docs/code-inventory.md
+tools/extract-coresets.js  re-captures assets/coresets.js from the source
 docs/code-inventory.md     Appendix A — generated
 ```
 
@@ -440,7 +585,9 @@ docs/code-inventory.md     Appendix A — generated
 | `assets/app.js` | 1,000 | 35,061 |
 | `assets/i18n.js` | 367 | 24,973 |
 | `assets/data.js` | 5 | 84,780 |
-| **Delivered payload** | | **192,918** |
+| `assets/coresets.js` | 7 | 248,920 |
+| `assets/coresets-ui.js` | 510 | 20,131 |
+| **Delivered payload** | | **484,235** |
 
 ### 8.2 Design decisions and their rationale
 
@@ -463,8 +610,14 @@ event handlers.
 `stats` so the suite can assert on internal results without scraping rendered
 text. It is a read-only observation surface, not a control channel.
 
+**Feature modules attach, they are not wired in.** `coresets-ui.js` consumes a
+deliberately small surface published by `app.js` (`window.CBDF_APP`:
+translation, escaping, toasts, storage, string folding, current language and a
+language-change hook). `app.js` has no knowledge of the Core Set module, so the
+two can be reviewed — and broken — independently.
+
 **Persistence is `localStorage`, scoped and namespaced** (`cbdf.group`,
-`cbdf.lang`, `cbdf.suggestions`), and wrapped in try/catch so private-browsing
+`cbdf.lang`, `cbdf.suggestions`, `cbdf.icf`), and wrapped in try/catch so private-browsing
 modes degrade instead of throwing. No cookies; no telemetry; no third-party
 requests beyond an optional Google Fonts stylesheet, which fails soft to a
 system font stack.
@@ -514,14 +667,28 @@ storing only the six-segment code will lose that refinement. This is a property
 of the classification, not of this implementation, but it has real consequences
 for record design and deserves explicit statement.
 
-### 9.5 Scope of testing
+### 9.5 The ICF Core Set forms carry no category definitions
+
+The reference form prints each category's full ICF definition, with its
+*Includes* and *Excludes* notes. This build deliberately reproduces **codes and
+titles only**. Two reasons: the definitional text is the substantial
+copyrightable core of the ICF (§13), and the builder is fully usable without
+it. The consequence is real and should be stated plainly — a clinician who does
+not already know a category's boundaries cannot resolve them inside this tool
+and must consult the ICF itself. Adding definitions would be a licensing
+decision, not a technical one.
+
+Note also that the Core Set capture is a point-in-time snapshot with the same
+drift exposure described in §9.1, under its own checksum (§4.4).
+
+### 9.6 Scope of testing
 
 Testing is single-engine (Chromium) and single-viewport-family. There is no
 automated colour-contrast audit, no screen-reader transcript, and no keyboard
 traversal test beyond programmatic labelling and dialog semantics. Accessibility
 claims should be read as "structurally sound", not "WCAG-audited".
 
-### 9.6 No clinical evaluation
+### 9.7 No clinical evaluation
 
 See §7.5. Whether this interface improves coding accuracy, speed or agreement
 relative to the official platform is an open empirical question and the natural
@@ -616,10 +783,32 @@ its *complete-impairment* value, and the score obtained; choose **direct** if a
 higher score is worse, **indirect** if a lower score is worse. The suggested
 qualifier is highlighted in the band table. Read §9.2 before relying on it.
 
-### 12.4 Regenerating derived artefacts
+### 12.4 Building an ICF documentation form
+
+1. Open **Formulários CIF**.
+2. **Choose one or more Core Sets.** Search by condition; the count beside each
+   is its number of categories. Adding the Generic Set is offered as a
+   recommendation, matching the source's own advice.
+3. **Review the merged list.** Drop categories you will not rate, restore them,
+   or add any of the 1,480 ICF categories by code or word.
+4. **Rate each category.** Body functions and structures take one rating;
+   Activities and Participation take two (Performance and Capacity);
+   environmental factors take a signed rating where `+` marks a facilitator.
+   Record sources of information and a note per category.
+5. **Export** as CSV or print. Progress and every answer autosave, so the form
+   survives a reload.
+
+### 12.5 Regenerating derived artefacts
 
 ```bash
 node tools/build-inventory.js
+```
+
+Re-capturing the Core Sets from the source (~182 sequential requests, run
+rarely and never as part of a build):
+
+```bash
+node tools/extract-coresets.js
 ```
 
 `assets/data.js` is itself generated from the extraction described in §4.2 and
@@ -633,16 +822,29 @@ should not be hand-edited; edits there would break the fidelity claim of §4.3.
 affiliated with, or approved by COFFITO. For any official, regulatory or
 billing purpose, consult <https://cbdf.coffito.gov.br/>.
 
-**Rights in the classification.** The CBDF is a normative instrument published
-by COFFITO, a Brazilian federal professional council, and the clinical content
-reproduced here is theirs, not ours. This repository reproduces it for
-educational and research purposes. Redistribution rights in the classification
-have **not** been formally cleared.
+**Rights in the classifications.** Two distinct rights holders are involved,
+and neither has cleared redistribution:
+
+- The **CBDF** is a normative instrument published by COFFITO, a Brazilian
+  federal professional council.
+- The **ICF** is published by the **World Health Organization**, and the **ICF
+  Core Sets** are the research output of the **ICF Research Branch**. The
+  category codes and titles reproduced here, and the Core Set compositions, are
+  theirs.
+
+This repository reproduces both for educational and research purposes.
+Redistribution rights have **not** been formally cleared for either.
+
+To keep the exposure as small as the tool allows, the ICF category
+*definitions* — the bulk of the copyrightable text — are deliberately **not**
+reproduced (§9.5). Only codes, titles and Core Set membership are carried.
 
 > **Action required before publication.** Authors intending to publish or
 > redistribute this work should (a) confirm the licensing status of the CBDF
-> content with COFFITO, and (b) license the *software* in this repository
-> separately from the *data* it carries. A common and defensible arrangement is
+> content with COFFITO, (b) confirm the terms on which ICF and ICF Core Set
+> content may be redistributed with the WHO and the ICF Research Branch, and
+> (c) license the *software* in this repository separately from the *data* it
+> carries. A common and defensible arrangement is
 > a permissive licence (e.g. MIT) covering the code, with the clinical dataset
 > retained under its original terms and attributed to COFFITO. **No licence file
 > is included here deliberately** — that choice is the authors' to make, with
@@ -668,6 +870,8 @@ explicitly interpretive (§9.2).
   and rules were recovered (§4).
 - **RBPF** — the procedures counterpart; the intervention side of the same
   workflow (§3.2).
+- **ICF Core Sets / ICF Research Branch** — the condition-specific category
+  selections and the documentation-form generator reconstructed in §6b.
 - **ICD / ICHI** — WHO classifications of disease and interventions; the CBDF
   is complementary, describing function rather than pathology.
 
@@ -686,9 +890,12 @@ Please cite both the software and the underlying classification.
   title  = {An open, offline-first reimplementation of the Brazilian
             Classification of Physiotherapy Diagnoses (CBDF-1)},
   year   = {2026},
-  note   = {Research prototype. Dataset extracted from the COFFITO CBDF
-            platform, build 52PfaK\_7KF6HOivRToMUw, accessed 2026-08-04.
-            Data SHA-256 5af157089cbf4e18193635c3053af2642b6c2d66f43d1e887adc8ebea0565bc8},
+  note   = {Research prototype. CBDF data extracted from the COFFITO CBDF
+            platform, build 52PfaK\_7KF6HOivRToMUw, accessed 2026-08-04
+            (SHA-256 5af157089cbf4e18193635c3053af2642b6c2d66f43d1e887adc8ebea0565bc8).
+            ICF Core Set data extracted from icf-core-sets.org, accessed
+            2026-08-12 (SHA-256
+            80fff845fd0abae50a3814fdcefe448f5ea91b82cd0def5726591519835b7f82).},
   url    = {https://cbdf.coffito.gov.br/}
 }
 ```
@@ -697,9 +904,14 @@ Please cite both the software and the underlying classification.
 > submission. If archiving for a DOI (Zenodo, Software Heritage), archive the
 > commit that produced the checksum above so the data claim stays verifiable.
 
-**Underlying classification:** Conselho Federal de Fisioterapia e Terapia
-Ocupacional (COFFITO). *Classificação Brasileira de Diagnósticos
-Fisioterapêuticos* (CBDF), Resolução nº 555/2022; first update, CBDF-1, 2025.
+**Underlying classifications:**
+
+- Conselho Federal de Fisioterapia e Terapia Ocupacional (COFFITO).
+  *Classificação Brasileira de Diagnósticos Fisioterapêuticos* (CBDF),
+  Resolução nº 555/2022; first update, CBDF-1, 2025.
+- World Health Organization. *International Classification of Functioning,
+  Disability and Health* (ICF). Geneva: WHO, 2001.
+- ICF Research Branch. *ICF Core Sets.* <https://icf-core-sets.org/>
 
 ---
 
@@ -718,3 +930,8 @@ Fisioterapêuticos* (CBDF), Resolução nº 555/2022; first update, CBDF-1, 2025
 | **Qualifier** | The digit recording severity on a block, per the ICF scale |
 | **Sub-qualifier** | A descriptive refinement of a qualifier; contributes no digit |
 | **Direct / indirect** | Whether an instrument's higher or lower value indicates the problem |
+| **ICF Core Set** | A consensus-selected shortlist of ICF categories covering a condition or context |
+| **Generic Set** | The seven ICF categories applicable across all conditions, marked `(G)` |
+| **Component** | One of the ICF's four axes: body functions (b), body structures (s), activities and participation (d), environmental factors (e) |
+| **Performance / Capacity** | The two ratings an Activities and Participation category takes: what the person does in their own environment, and what they can do unassisted |
+| **Facilitator / barrier** | The signed rating an environmental factor takes; `+n` is a facilitator, `n` a barrier |

@@ -26,6 +26,7 @@
       <a href="#/" data-route data-i18n="navHome">Início</a>
       <a href="#/classificador" data-route data-i18n="navBuild">Classificador</a>
       <a href="#/buscar" data-route data-i18n="navSearch">Buscar</a>
+      <a href="#/formularios" data-route data-i18n="navForms">Formulários CIF</a>
       <a href="#/sobre" data-route data-i18n="navAbout">Sobre</a>
       <a href="#/colabore" data-route data-i18n="navHelp">Colabore</a>
     </nav>
@@ -230,6 +231,121 @@
     </div>
   </section>
 
+  <!-- ================================================ FORMULARIOS ====== -->
+  <section class="view" data-view="/formularios" aria-labelledby="cs-h">
+    <div class="wrap">
+      <div style="padding-block:clamp(1.4rem,3vw,2.4rem)">
+
+        <div class="sectionhead">
+          <h2 id="cs-h" data-i18n="icfTitle">Formulários CIF</h2>
+          <p class="eyebrow"><span data-i18n="icfStep">Passo</span> <span id="cs-step">1</span>/3</p>
+        </div>
+
+        <ol class="csteps" id="cs-steps">
+          <li><b>1</b> <span data-i18n="icfS1">Escolher Core Sets</span></li>
+          <li><b>2</b> <span data-i18n="icfS2">Revisar categorias</span></li>
+          <li><b>3</b> <span data-i18n="icfS3">Preencher o formulário</span></li>
+        </ol>
+
+        <p class="notice" id="cs-langnote" hidden data-i18n="icfLangNote">
+          A fonte publica os Core Sets em espanhol, inglês, alemão e francês — não há
+          edição em português. Os títulos das categorias CIF aparecem em espanhol.
+        </p>
+
+        <!-- ---------------------------------------------------- step 1 -- -->
+        <div data-cstep="1">
+          <p class="csintro" data-i18n="icfPick">Selecione um ou mais Core Sets da CIF. Pode combinar vários.</p>
+
+          <div class="searchbar">
+            <span class="field field--text">
+              <input class="ctl" type="search" id="cs-q" autocomplete="off"
+                     placeholder="Lumbalgia, Stroke, Obesidad…">
+            </span>
+            <span class="eyebrow" style="align-self:center"><span id="cs-shown">90</span>/90</span>
+          </div>
+
+          <button class="btn btn--sm btn--sig" type="button" id="cs-generic" hidden data-i18n="icfAddGeneric">
+            + Adicionar o Conjunto Genérico (recomendado)
+          </button>
+
+          <div id="cs-chips" class="cschips"></div>
+          <div id="cs-results" class="csresults"></div>
+
+          <div class="csbar">
+            <span class="eyebrow">
+              <span id="cs-count">0</span> <span data-i18n="icfSetsSel">Core Sets</span> ·
+              <span id="cs-catcount">0</span> <span data-i18n="icfCats">categorias</span>
+            </span>
+            <button class="btn btn--solid" type="button" id="cs-next" disabled data-i18n="icfNext">Continuar →</button>
+          </div>
+        </div>
+
+        <!-- ---------------------------------------------------- step 2 -- -->
+        <div data-cstep="2" hidden>
+          <p class="csintro">
+            <span data-i18n="icfReviewLede">A seleção inclui</span>
+            <b><span id="cs-reviewcount">0</span></b>
+            <span data-i18n="icfCatsUnique">categorias únicas.</span>
+          </p>
+
+          <details class="csadder">
+            <summary data-i18n="icfAddMore">Adicionar outras categorias da CIF</summary>
+            <span class="field field--text" style="margin:.7rem 0">
+              <input class="ctl" type="search" id="cs-addq" autocomplete="off"
+                     placeholder="b280, dolor, walking…">
+            </span>
+            <div id="cs-addresults"></div>
+          </details>
+
+          <button class="btn btn--sm" type="button" id="cs-restore" hidden>
+            <span data-i18n="icfRestore">Restaurar removidas</span> (<span id="cs-droppedn">0</span>)
+          </button>
+
+          <div id="cs-review"></div>
+
+          <div class="csbar">
+            <button class="btn btn--sm" type="button" id="cs-back1" data-i18n="icfBack">← Voltar</button>
+            <button class="btn btn--solid" type="button" id="cs-next2" data-i18n="icfBuild">Gerar formulário →</button>
+          </div>
+        </div>
+
+        <!-- ---------------------------------------------------- step 3 -- -->
+        <div data-cstep="3" hidden>
+          <div class="csformbar">
+            <div class="csprog">
+              <span class="eyebrow"><span data-i18n="icfFilled">Preenchido</span>: <span id="cs-progress">0/0</span></span>
+              <span class="csprog__track"><span class="csprog__fill" id="cs-bar"></span></span>
+            </div>
+            <div class="csformbar__btns">
+              <button class="btn btn--sm" type="button" id="cs-back2" data-i18n="icfBack">← Voltar</button>
+              <button class="btn btn--sm" type="button" id="cs-print" data-i18n="btnPrint">Imprimir</button>
+              <button class="btn btn--sm" type="button" id="cs-csv" data-i18n="btnCsv">Baixar CSV</button>
+              <button class="btn btn--sm" type="button" id="cs-reset" data-i18n="icfReset">Recomeçar</button>
+            </div>
+          </div>
+
+          <p class="csgnote" data-i18n="icfGNote">Lembrete: as categorias do Conjunto Genérico estão marcadas com (G).</p>
+
+          <section class="icfsec">
+            <header class="icfsec__hd"><h3 data-i18n="icfPatient">Informação do paciente</h3></header>
+            <div style="padding:0 0 1rem">
+              <textarea class="ctl" id="cs-patient" rows="3"></textarea>
+            </div>
+          </section>
+
+          <p class="eyebrow" style="margin:.6rem 0"><span id="cs-formcount">0</span> <span data-i18n="icfCats">categorias</span></p>
+          <div id="cs-form"></div>
+        </div>
+
+        <p class="eyebrow" style="margin-top:2rem">
+          <span data-i18n="icfSource">Fonte</span>:
+          <a href="https://icf-core-sets.org/" target="_blank" rel="noopener">icf-core-sets.org</a> ·
+          ICF Research Branch · <span id="cs-meta"></span>
+        </p>
+      </div>
+    </div>
+  </section>
+
   <!-- ===================================================== SOBRE ======= -->
   <section class="view" data-view="/sobre" aria-labelledby="about-h">
     <div class="wrap">
@@ -414,7 +530,9 @@
 <div class="toasts" id="toasts" aria-live="assertive"></div>
 
 <script src="assets/data.js"></script>
+<script src="assets/coresets.js"></script>
 <script src="assets/i18n.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/coresets-ui.js"></script>
 </body>
 </html>

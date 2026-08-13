@@ -53,6 +53,11 @@
 
   var HTML_LANG = { pt: 'pt-BR', es: 'es', en: 'en' };
 
+  /* Feature modules loaded after app.js (e.g. the ICF Core Set forms)
+     subscribe here so they re-render on a language switch without app.js
+     needing to know they exist. */
+  var langListeners = [];
+
   function applyLang() {
     document.documentElement.lang = HTML_LANG[lang] || 'pt-BR';
     document.title = t('docTitle');
@@ -82,6 +87,7 @@
     renderGroup();
     renderCalc();
     renderSuggestCount();
+    langListeners.forEach(function (fn) { try { fn(lang); } catch (e) { /* isolated */ } });
   }
 
   /* ------------------------------------------------------------ toasts -- */
@@ -99,7 +105,7 @@
 
   /* ------------------------------------------------------------ router -- */
 
-  var VIEWS = ['/', '/classificador', '/buscar', '/sobre', '/colabore'];
+  var VIEWS = ['/', '/classificador', '/buscar', '/formularios', '/sobre', '/colabore'];
 
   function route() {
     var hash = (location.hash || '#/').replace(/^#/, '');
@@ -997,4 +1003,17 @@
 
   // expose a tiny surface for verification
   window.__cbdf = { bands: bands, stats: S, state: function () { return st; }, code: codeFull, desc: descFull };
+
+  /* Shared surface for feature modules. Deliberately small: translation,
+     escaping, toasts, storage, the folding used by search, and the current
+     language plus a change hook. */
+  window.CBDF_APP = {
+    t: t,
+    esc: esc,
+    toast: toast,
+    LS: LS,
+    fold: fold,
+    lang: function () { return lang; },
+    onLang: function (fn) { langListeners.push(fn); }
+  };
 })();

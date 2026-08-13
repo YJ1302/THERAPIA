@@ -80,9 +80,10 @@
       assert(I18N && I18N.pt && I18N.es && I18N.en, 'expected pt/es/en');
       return 'pt, es, en';
     });
-    check('all five routes render exactly one view', function () {
+    check('all six routes render exactly one view', function () {
       var views = $$('.view').map(function (v) { return v.getAttribute('data-view'); });
-      assert(views.length === 5, 'expected 5 views, got ' + views.length);
+      assert(views.length === 6, 'expected 6 views, got ' + views.length);
+      assert(views.indexOf('/formularios') !== -1, 'ICF forms route missing');
       return views.join(' ');
     });
 
@@ -604,14 +605,210 @@
       frame.style.width = '375px';
       var de = doc.documentElement;
       var bad = [];
-      ['#/', '#/classificador', '#/buscar', '#/sobre', '#/colabore'].forEach(function (h) {
+      ['#/', '#/classificador', '#/buscar', '#/formularios', '#/sobre', '#/colabore'].forEach(function (h) {
         win.location.hash = h;
         if (de.scrollWidth > de.clientWidth + 1) bad.push(h);
       });
       frame.style.width = prev;
       win.location.hash = '#/';
       assert(bad.length === 0, 'overflow on ' + bad.join(', '));
-      return '5 routes clean';
+      return '6 routes clean';
+    });
+
+
+    /* --------------------------------------------- T10 ICF Core Sets ---- */
+    await flush();
+
+    group('T10 · ICF Core Set forms');
+
+    var ICF = win.ICF_CORESETS;
+    var IAPI = win.__icf;
+
+    check('Core Set catalogue is loaded', function () {
+      assert(ICF && ICF.sets && ICF.categories, 'ICF_CORESETS missing');
+      assert(IAPI, 'ICF verification API missing');
+      return ICF.meta.sets + ' sets · ' + ICF.meta.categories + ' categories · captured ' + ICF.meta.extracted;
+    });
+
+    check('90 Core Sets, every one non-empty and titled in every edition', function () {
+      assert(ICF.sets.length === 90, 'expected 90 sets, got ' + ICF.sets.length);
+      var byCode = {};
+      ICF.categories.forEach(function (c) { byCode[c.code] = c; });
+      var ids = {};
+      ICF.sets.forEach(function (st) {
+        assert(!ids[st.id], 'duplicate set id ' + st.id);
+        ids[st.id] = 1;
+        assert(st.codes.length > 0, st.id + ' is empty');
+        ICF.meta.languages.forEach(function (L) {
+          assert(st.l[L], st.id + ' has no ' + L + ' label');
+        });
+        var seen = {};
+        st.codes.forEach(function (code) {
+          assert(!seen[code], st.id + ' repeats ' + code);
+          seen[code] = 1;
+          assert(byCode[code], st.id + ' references unknown category ' + code);
+          ICF.meta.languages.forEach(function (L) {
+            assert(byCode[code].t[L], code + ' has no ' + L + ' title');
+          });
+        });
+      });
+      var rows = ICF.sets.reduce(function (n, st) { return n + st.codes.length; }, 0);
+      return rows + ' membership rows, all resolvable';
+    });
+
+    check('every category code is a well-formed ICF code', function () {
+      var kinds = {};
+      ICF.categories.forEach(function (c) {
+        assert(/^[bdes]\d+(-[bdes]\d+)?$/.test(c.code), 'malformed ' + c.code);
+        kinds[c.kind] = (kinds[c.kind] || 0) + 1;
+      });
+      return Object.keys(kinds).sort().map(function (k) { return kinds[k] + ' ' + k; }).join(', ');
+    });
+
+    check('the Generic Set is exactly the seven documented categories', function () {
+      var want = 'b130 b152 b280 d230 d450 d455 d850';
+      assert(ICF.generic.slice().sort().join(' ') === want, 'markers: ' + ICF.generic.join(' '));
+      var g7 = ICF.sets.filter(function (st) { return /Generic-7/i.test(st.l.en || st.l.es); })[0];
+      assert(g7, 'Generic-7 set not found');
+      assert(g7.codes.slice().sort().join(' ') === want, 'membership: ' + g7.codes.join(' '));
+      return want;
+    });
+
+    /* The qualifier scales differ per ICF component and are the part of this
+       feature most likely to be silently wrong. Activities and Participation
+       carries TWO ratings (Performance and Capacity); environmental factors
+       add signed facilitator values. Both are asserted against the reference
+       form's scales, not against our own constants. */
+    check('each ICF component renders its own qualifier scale', function () {
+      win.location.hash = '#/formularios';
+      win.localStorage.removeItem('cbdf.icf');
+
+      var st = IAPI.state();
+      st.sets = ['7'];  st.extra = []; st.dropped = []; st.answers = {}; st.step = 3;
+      IAPI.goto(3);
+
+      var EXPECT = {
+        b: { rows: 1, scale: '0,1,2,3,4,8,9' },
+        s: { rows: 1, scale: '0,1,2,3,4,8,9' },
+        d: { rows: 2, scale: '0,1,2,3,4,8,9', labels: 'D,C' },
+        e: { rows: 1, scale: '+4,+3,+2,+1,0,1,2,3,4,8,9' }
+      };
+      var seen = [];
+      Object.keys(EXPECT).forEach(function (k) {
+        var sec = doc.querySelector('.icfsec[data-comp="' + k + '"]');
+        assert(sec, 'no section for component ' + k);
+        var cat = sec.querySelector('.icfcat');
+        var scales = Array.prototype.slice.call(cat.querySelectorAll('.icfscale'));
+        assert(scales.length === EXPECT[k].rows,
+          k + ': expected ' + EXPECT[k].rows + ' rating row(s), got ' + scales.length);
+        var vals = Array.prototype.slice.call(scales[0].querySelectorAll('.icfq span'))
+          .map(function (e) { return e.textContent; }).join(',');
+        assert(vals === EXPECT[k].scale, k + ': scale is ' + vals + ', expected ' + EXPECT[k].scale);
+        if (EXPECT[k].labels) {
+          var labs = scales.map(function (r) { return r.querySelector('.icfscale__lbl').textContent; }).join(',');
+          assert(labs === EXPECT[k].labels, k + ': row labels are ' + labs);
+        }
+        seen.push(k + '=' + EXPECT[k].rows + '×' + scales[0].querySelectorAll('.icfq').length);
+      });
+      return seen.join(' ');
+    });
+
+    check('selecting several Core Sets merges and de-duplicates categories', function () {
+      var byId = {};
+      ICF.sets.forEach(function (x) { byId[x.id] = x; });
+      var a = byId['7'].codes, b = byId['1'].codes;
+      var union = {};
+      a.concat(b).forEach(function (c) { union[c] = 1; });
+
+      var st = IAPI.state();
+      st.sets = ['7', '1']; st.extra = []; st.dropped = []; st.answers = {};
+      IAPI.goto(2);
+      var got = IAPI.categories().length;
+      assert(got === Object.keys(union).length,
+        'merged to ' + got + ', set-union is ' + Object.keys(union).length);
+      var codes = IAPI.categories().map(function (c) { return c.code; });
+      assert(codes.length === new Set(codes).size, 'duplicates survived the merge');
+      return a.length + ' + ' + b.length + ' → ' + got + ' unique';
+    });
+
+    check('categories are ordered by ICF component b → s → d → e', function () {
+      var st = IAPI.state();
+      st.sets = ['7']; st.extra = []; st.dropped = []; IAPI.goto(2);
+      var order = { b: 0, s: 1, d: 2, e: 3 };
+      var seq = IAPI.categories().map(function (c) { return order[c.code[0]]; });
+      for (var i = 1; i < seq.length; i++) assert(seq[i] >= seq[i - 1], 'component order broken at ' + i);
+      return 'monotonic across ' + seq.length + ' categories';
+    });
+
+    check('completion accounting charges Activities twice (Performance + Capacity)', function () {
+      var st = IAPI.state();
+      st.sets = ['7']; st.extra = []; st.dropped = []; st.answers = {};
+      IAPI.goto(3);
+      var cats = IAPI.categories();
+      var expected = cats.reduce(function (n, c) { return n + (c.code[0] === 'd' ? 2 : 1); }, 0);
+      var shown = doc.querySelector('#cs-progress').textContent;
+      assert(shown.indexOf('0/' + expected) === 0, 'progress reads "' + shown + '", expected 0/' + expected);
+
+      // answer everything, then confirm it reaches 100%
+      Array.prototype.slice.call(doc.querySelectorAll('#cs-form .icfscale')).forEach(function (sc) {
+        var r = sc.querySelectorAll('input[type=radio]')[1];
+        r.checked = true; r.dispatchEvent(new win.Event('change'));
+      });
+      var after = doc.querySelector('#cs-progress').textContent;
+      assert(after.indexOf(expected + '/' + expected) === 0, 'after answering: ' + after);
+      assert(doc.querySelector('#cs-bar').style.width === '100%', 'bar not full');
+      return cats.length + ' categories → ' + expected + ' ratings';
+    });
+
+    check('ratings persist and export with Performance/Capacity split out', function () {
+      var rows = IAPI.rows();
+      var cats = IAPI.categories();
+      assert(rows.length === cats.length, 'export has ' + rows.length + ' rows for ' + cats.length + ' categories');
+      var d = rows.filter(function (r) { return r.comp === 'd'; })[0];
+      assert(d, 'no activities row exported');
+      assert(d.perf && d.cap, 'activities row lost D/C: ' + JSON.stringify(d));
+      assert(!d.q, 'activities row should not use the single-rating column');
+      var b = rows.filter(function (r) { return r.comp === 'b'; })[0];
+      assert(b.q && !b.perf && !b.cap, 'body-function row shape wrong: ' + JSON.stringify(b));
+      var stored = JSON.parse(win.localStorage.getItem('cbdf.icf') || '{}');
+      assert(Object.keys(stored.answers || {}).length === cats.length, 'not all answers persisted');
+      return rows.length + ' rows persisted';
+    });
+
+    check('environmental factors accept signed facilitator ratings', function () {
+      var sec = doc.querySelector('.icfsec[data-comp="e"]');
+      assert(sec, 'no environmental section');
+      var plus = Array.prototype.slice.call(sec.querySelectorAll('.icfcat .icfq input'))
+        .filter(function (i) { return i.value === '+3'; })[0];
+      assert(plus, 'no +3 option offered');
+      plus.checked = true; plus.dispatchEvent(new win.Event('change'));
+      var code = plus.getAttribute('data-code');
+      var stored = JSON.parse(win.localStorage.getItem('cbdf.icf'));
+      assert(stored.answers[code].q.q === '+3', 'stored as ' + stored.answers[code].q.q);
+      return code + ' → +3 (facilitator)';
+    });
+
+    check('the Portuguese fallback notice appears only where it should', function () {
+      var press = function (L) { doc.querySelector('.lang button[data-lang="' + L + '"]').click(); };
+      var note = doc.querySelector('#cs-langnote');
+      press('pt');
+      assert(!note.hidden, 'pt: notice should be shown (no Portuguese edition upstream)');
+      press('es');
+      assert(note.hidden, 'es: notice should be hidden');
+      press('en');
+      assert(note.hidden, 'en: notice should be hidden');
+      // and the titles really do change with the edition
+      var st = IAPI.state(); st.sets = ['7']; st.extra = []; st.dropped = []; IAPI.goto(3);
+      var enTitle = doc.querySelector('.icfcat__t').textContent;
+      press('pt'); IAPI.goto(3);
+      var ptTitle = doc.querySelector('.icfcat__t').textContent;
+      press('es'); IAPI.goto(3);
+      var esTitle = doc.querySelector('.icfcat__t').textContent;
+      assert(enTitle !== esTitle, 'en and es titles are identical — edition not applied');
+      assert(ptTitle === esTitle, 'pt should fall back to the Spanish edition');
+      press('pt');
+      win.localStorage.removeItem('cbdf.icf');
+      return 'en ≠ es, pt falls back to es';
     });
 
     await flush();
