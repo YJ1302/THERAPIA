@@ -16,7 +16,7 @@
 #     Revalidation is cheap here; the whole site is ~484 kB.
 
 services:
-  - name: therapia-cbdf-icf
+  - name: plataforma-cbdf
     type: web
     runtime: static
     staticPublishPath: .
