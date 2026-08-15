@@ -27,8 +27,10 @@ services:
     buildCommand: node tests/data-check.js
 
     # Preview environments per PR are unnecessary for a single static site.
+    # Quoted deliberately: bare `off` is a string under YAML 1.2 but boolean
+    # false under YAML 1.1, and the value must reach Render as the word "off".
     previews:
-      generation: off
+      generation: "off"
 
     headers:
       # Content-Security-Policy — validated against the real application and
