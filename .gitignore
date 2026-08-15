@@ -1,0 +1,12 @@
+# The project has no dependencies and no build output; these entries exist
+# only to keep incidental local files out of the deployed static site.
+
+node_modules/
+package-lock.json
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+.vscode/
+.idea/

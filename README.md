@@ -814,6 +814,36 @@ node tools/extract-coresets.js
 `assets/data.js` is itself generated from the extraction described in §4.2 and
 should not be hand-edited; edits there would break the fidelity claim of §4.3.
 
+### 12.6 Deployment
+
+The site is deployed on **Render** as a static site, configured by
+[`render.yaml`](render.yaml) in the repository root. Connecting the repo as a
+Blueprint is the whole setup; there is nothing to build and no runtime.
+
+Three decisions in that file are load-bearing and are easy to get wrong:
+
+- **No SPA catch-all rewrite.** Hash routing (`#/classificador`) means every
+  path Render receives is a real file. The customary
+  `rewrite /* → /index.html` would shadow `/tests/` and silently replace the
+  verification suite with the application.
+- **`buildCommand: node tests/data-check.js`.** There is nothing to compile, so
+  the build slot is used as a gate instead: the dataset integrity checker exits
+  non-zero on any structural violation, failing the deploy rather than
+  publishing corrupted clinical data.
+- **No far-future cache headers.** Asset filenames are not content-hashed, so a
+  long `max-age` would strand users on a stale build. The whole site is ~484 kB,
+  so revalidation costs little.
+
+A Content-Security-Policy is served (`script-src 'self'`, no `unsafe-inline`
+for scripts anywhere — the test-page runner lives in `tests/runner.js` for
+exactly this reason). It was validated by serving the site behind the real
+headers and re-running the full suite: 50/50 with no console violations.
+
+Any static host works equally well — the app makes no server requests. For
+archival purposes, note that a Render URL is not a citable artefact: §15
+assumes a DOI minted from a tagged release (Zenodo or Software Heritage), which
+is independent of where the site happens to be hosted.
+
 ---
 
 ## 13. Ethical and legal considerations
