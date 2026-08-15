@@ -699,9 +699,9 @@ next study.
 ## 10. Design methodology
 
 The visual system is **not** a copy of the official platform. It was derived
-from the source teaching deck accompanying this project (`UMA CIF IA.pdf`), a
-lecture on the ICF and physiotherapy assessment, and the derivation was
-mechanical rather than impressionistic:
+from a source teaching deck (`UMA CIF IA.pdf`, a lecture on the ICF and
+physiotherapy assessment), and the derivation was mechanical rather than
+impressionistic:
 
 | Deck element | Interface consequence |
 |---|---|
@@ -722,6 +722,10 @@ while the user works, turning an abstract rule into direct feedback.
 
 Typography pairs Archivo (variable, used at expanded widths for display) with
 IBM Plex Mono for all codes; both degrade to system stacks offline.
+
+> The deck itself is **not** redistributed with this repository — it is
+> third-party teaching material, and the table above records everything drawn
+> from it. Nothing in the running application depends on the file.
 
 ---
 
