@@ -39,6 +39,13 @@
     return (d && d[k] != null) ? d[k] : (I18N.pt[k] != null ? I18N.pt[k] : k);
   }
 
+  function clinical(key) {
+    var clin = window.CBDF_CLINICAL_I18N;
+    if (!clin) return null;
+    var pack = clin[lang] || clin.pt;
+    return (pack && pack[key]) || (clin.pt && clin.pt[key]) || null;
+  }
+
   // Picks the singular key when n === 1. PT/ES/EN all agree on this rule,
   // which is why one helper covers every language we ship.
   function plural(n, keyMany, keyOne) {
@@ -165,7 +172,7 @@
     $('#deck').innerHTML = DATA.domains.map(function (d) {
       var range = d.entries[0].cod + '–' + d.entries[d.entries.length - 1].cod;
       return '<div data-domain="' + d.key + '">' +
-        '<h3>' + esc(d.label) + '</h3>' +
+        '<h3>' + esc((t('domLabel') && t('domLabel')[d.key]) || d.label) + '</h3>' +
         '<p>' + esc(t('domQ')[d.key]) + '</p>' +
         '<span class="mono">' + esc(range) + ' · ' + d.entries.length + ' ' + esc(t('statCodes')) + '</span>' +
         '</div>';
@@ -244,7 +251,7 @@
     var sel = $('#s-dominio');
     var keep = sel.value;
     fill(sel, t('selDomain'), DATA.domains.map(function (d) {
-      return { v: d.key, l: d.label };
+      return { v: d.key, l: (t('domLabel') && t('domLabel')[d.key]) || d.label };
     }));
     if (keep && keep !== '?') sel.value = keep;
 
@@ -253,7 +260,7 @@
     if (st.domain) {
       var keepCode = cs.value;
       fill(cs, t('selCode'), st.domain.entries.map(function (en) {
-        return { v: en.cod, l: en.cod + ' — ' + en.titulo, d: { titulo: en.titulo } };
+        return { v: en.cod, l: en.cod + ' — ' + (clinical('cod.' + en.cod) || en.titulo), d: { titulo: en.titulo } };
       }));
       if (keepCode && keepCode !== '?') cs.value = keepCode;
     } else {
@@ -332,7 +339,7 @@
     markDone('dominio', true);
 
     fill($('#s-codA1'), t('selCode'), d.entries.map(function (en) {
-      return { v: en.cod, l: en.cod + ' — ' + en.titulo, d: { titulo: en.titulo } };
+      return { v: en.cod, l: en.cod + ' — ' + (clinical('cod.' + en.cod) || en.titulo), d: { titulo: en.titulo } };
     }));
     resetFrom('code');
     showStep('codA1', true);
@@ -348,22 +355,22 @@
     st.domain.entries.forEach(function (en) { if (en.cod === v) entry = en; });
     st.entry = entry;
     st.codA1 = entry.cod;
-    st.descA1 = entry.titulo;
+    st.descA1 = clinical('cod.' + entry.cod) || entry.titulo;
     markDone('codA1', true);
 
     $('#tipoAval').textContent = entry.tipo ? '· ' + entry.tipo : '';
 
     fill($('#s-codA2'), t('selStatus'), entry.status.map(function (s) {
-      return { v: s.cod, l: s.cod + ' — ' + s.titulo, d: { titulo: s.titulo } };
+      return { v: s.cod, l: s.cod + ' — ' + (clinical('status.' + entry.cod + '.' + s.cod) || s.titulo), d: { titulo: s.titulo } };
     }));
 
     // block selects are prepared now, revealed as the user advances
     var ph = [t('selB1'), t('selB2'), t('selB3'), t('selB4')];
     entry.blocos.forEach(function (b, i) {
       var lbl = $('[data-lbl="B' + (i + 1) + '"]');
-      if (lbl) lbl.textContent = b.label;
-      fill($('#s-codB' + (i + 1)), ph[i], b.qual.map(function (q) {
-        return { v: q.c, l: q.c + ' — ' + q.d, d: { descricao: q.d } };
+      if (lbl) lbl.textContent = clinical('bloco.' + entry.cod + '.b' + i) || b.label;
+      fill($('#s-codB' + (i + 1)), ph[i], b.qual.map(function (q, qi) {
+        return { v: q.c, l: q.c + ' — ' + (clinical('qual.' + entry.cod + '.b' + i + '.q' + qi) || q.d), d: { descricao: q.d } };
       }));
     });
 
@@ -383,7 +390,7 @@
     var status = null;
     st.entry.status.forEach(function (s) { if (s.cod === v) status = s; });
     st.codA2 = status.cod;
-    st.descA2 = status.titulo;
+    st.descA2 = clinical('status.' + st.entry.cod + '.' + status.cod) || status.titulo;
     markDone('codA2', true);
 
     if (status.qual && status.qual.length) {
@@ -437,11 +444,15 @@
       var q = null;
       st.entry.blocos[idx].qual.forEach(function (x) { if (x.c === v) q = x; });
       st[key] = q.c;
-      st['descB' + n] = q.d;
+      var qi = st.entry.blocos[idx].qual.indexOf(q);
+      st['descB' + n] = clinical('qual.' + st.entry.cod + '.b' + idx + '.q' + qi) || q.d;
       markDone(key, true);
 
       if (q.sub && q.sub.length) {
-        buildSub('#sub-B' + n, t('lblQualOf') + ' · ' + st.entry.blocos[idx].label, q.sub, function (desc) {
+        var blocoLabel = clinical('bloco.' + st.entry.cod + '.b' + idx) || st.entry.blocos[idx].label;
+        buildSub('#sub-B' + n, t('lblQualOf') + ' · ' + blocoLabel, q.sub.map(function (x, si) {
+          return { c: x.c, d: clinical('sub.' + st.entry.cod + '.b' + idx + '.q' + st.entry.blocos[idx].qual.indexOf(q) + '.s' + si) || x.d };
+        }), function (desc) {
           st['subB' + n] = desc; renderPlate();
         });
       }
@@ -738,7 +749,7 @@
     $('#chips').innerHTML = all + DATA.domains.map(function (d) {
       return '<button class="chip" type="button" data-domain="' + d.key + '" data-chip="' + d.key +
         '" aria-pressed="' + (filterDomain === d.key) + '">' +
-        esc(d.label) + ' · ' + d.entries.length + '</button>';
+        esc((t('domLabel') && t('domLabel')[d.key]) || d.label) + ' · ' + d.entries.length + '</button>';
     }).join('');
 
     $$('[data-chip]', $('#chips')).forEach(function (b) {
@@ -811,12 +822,12 @@
       return '<article class="card" data-domain="' + r.domain.key + '">' +
         '<div class="card__top">' +
           '<span class="card__cod mono">' + highlight(e.cod, terms) + '</span>' +
-          '<span class="card__dom">' + esc(r.domain.label) + '</span>' +
+          '<span class="card__dom">' + esc((t('domLabel') && t('domLabel')[r.domain.key]) || r.domain.label) + '</span>' +
         '</div>' +
-        '<h3 class="card__title">' + highlight(e.titulo, terms) + '</h3>' +
+        '<h3 class="card__title">' + highlight(clinical('cod.' + e.cod) || e.titulo, terms) + '</h3>' +
         '<ul class="card__blocks">' +
           e.blocos.map(function (b, i) {
-            return '<li><b>B' + (i + 1) + '</b><span>' + highlight(b.label, terms) + '</span></li>';
+            return '<li><b>B' + (i + 1) + '</b><span>' + highlight(clinical('bloco.' + e.cod + '.b' + i) || b.label, terms) + '</span></li>';
           }).join('') +
         '</ul>' +
         '<div class="card__meta">' +

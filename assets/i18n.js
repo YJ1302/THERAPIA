@@ -10,6 +10,7 @@ window.CBDF_I18N = {
   pt: {
     docTitle: 'CBDF · Classificação Brasileira de Diagnósticos Fisioterapêuticos',
     skip: 'Ir para o conteúdo',
+    brandTitle: "Physiotherapy Diagnoses",
     brandSub: 'Classificação Brasileira · CBDF-1',
     navForms: 'Formulários CIF',
     icfTitle: 'Formulários CIF', icfStep: 'Passo',
@@ -91,6 +92,13 @@ window.CBDF_I18N = {
     lblStatusQual: 'Qualificador do status',
     lblQualOf: 'Qualificador',
 
+    domLabel: {
+      saude: 'Saúde',
+      deficiencia: 'Deficiência',
+      mobilidade: 'Mobilidade',
+      participacao: 'Participação'
+    },
+
     errDomain: 'Escolha um domínio para começar',
     errCodA1: 'Vai lá e escolha o sistema orgânico',
     errCodA2: 'Acho que esqueceu algo para escolher o status',
@@ -150,6 +158,7 @@ window.CBDF_I18N = {
   es: {
     docTitle: 'CBDF · Clasificación Brasileña de Diagnósticos Fisioterapéuticos',
     skip: 'Ir al contenido',
+    brandTitle: "Diagnósticos Fisioterapéuticos",
     brandSub: 'Clasificación Brasileña · CBDF-1',
     navForms: 'Formularios CIF',
     icfTitle: 'Formularios CIF', icfStep: 'Paso',
@@ -231,6 +240,13 @@ window.CBDF_I18N = {
     lblStatusQual: 'Calificador del estado',
     lblQualOf: 'Calificador',
 
+    domLabel: {
+      saude: 'Salud',
+      deficiencia: 'Deficiencia',
+      mobilidade: 'Movilidad',
+      participacao: 'Participación'
+    },
+
     errDomain: 'Elige un dominio para empezar',
     errCodA1: '¡Ve y elige el sistema orgánico!',
     errCodA2: 'Creo que olvidaste elegir el estado',
@@ -290,6 +306,7 @@ window.CBDF_I18N = {
   en: {
     docTitle: 'CBDF · Brazilian Classification of Physiotherapy Diagnoses',
     skip: 'Skip to content',
+    brandTitle: "Physiotherapy Diagnoses",
     brandSub: 'Brazilian Classification · CBDF-1',
     navForms: 'ICF forms',
     icfTitle: 'ICF documentation forms', icfStep: 'Step',
@@ -370,6 +387,13 @@ window.CBDF_I18N = {
     selB4: 'Just this last block, pick one:',
     lblStatusQual: 'Status qualifier',
     lblQualOf: 'Qualifier',
+
+    domLabel: {
+      saude: 'Health',
+      deficiencia: 'Impairment',
+      mobilidade: 'Mobility',
+      participacao: 'Participation'
+    },
 
     errDomain: 'Choose a domain to get started',
     errCodA1: 'Go on and choose the body system',
