@@ -46,6 +46,68 @@
     return (pack && pack[key]) || (clin.pt && clin.pt[key]) || null;
   }
 
+  /* Assessment-type label (data.tipo is always PT normative tokens). */
+  function tipoLabel(tipo) {
+    if (!tipo) return '';
+    var map = {
+      'risco': 'tipo_risco',
+      'funcional': 'tipo_funcional',
+      'cinético-funcional': 'tipo_cinetico'
+    };
+    var k = map[tipo];
+    return k ? t(k) : tipo;
+  }
+
+  /* Resolve live clinical strings from structural state (codes only).
+     Language switches update the plate, legend and result without re-picking. */
+  function resolvedDescA1() {
+    if (!st.codA1) return null;
+    return clinical('cod.' + st.codA1) || (st.entry && st.entry.titulo) || st.codA1;
+  }
+  function resolvedDescA2() {
+    if (!st.codA1 || !st.codA2) return null;
+    return clinical('status.' + st.codA1 + '.' + st.codA2) || st.codA2;
+  }
+  function resolvedStatusQual() {
+    if (st.statusQual == null || !st.entry) return null;
+    var status = null;
+    st.entry.status.forEach(function (s) { if (s.cod === st.codA2) status = s; });
+    if (!status || !status.qual) return null;
+    for (var i = 0; i < status.qual.length; i++) {
+      if (status.qual[i].c === st.statusQual) return status.qual[i].d;
+    }
+    return st.statusQual;
+  }
+  function resolvedBlockLabel(i) {
+    if (!st.entry) return '—';
+    return clinical('bloco.' + st.entry.cod + '.b' + i) || st.entry.blocos[i].label;
+  }
+  function resolvedDescB(n) {
+    var key = 'codB' + n;
+    if (st[key] == null || !st.entry) return null;
+    var idx = n - 1;
+    var qi = -1;
+    st.entry.blocos[idx].qual.forEach(function (q, i) { if (q.c === st[key]) qi = i; });
+    if (qi < 0) return st[key];
+    return clinical('qual.' + st.entry.cod + '.b' + idx + '.q' + qi) || st.entry.blocos[idx].qual[qi].d;
+  }
+  function resolvedSubB(n) {
+    var sub = st['subB' + n];
+    if (sub == null || !st.entry) return null;
+    var idx = n - 1;
+    var q = null, qi = -1;
+    st.entry.blocos[idx].qual.forEach(function (x, i) {
+      if (x.c === st['codB' + n]) { q = x; qi = i; }
+    });
+    if (!q || !q.sub) return sub;
+    for (var si = 0; si < q.sub.length; si++) {
+      if (q.sub[si].c === sub) {
+        return clinical('sub.' + st.entry.cod + '.b' + idx + '.q' + qi + '.s' + si) || q.sub[si].d;
+      }
+    }
+    return sub;
+  }
+
   // Picks the singular key when n === 1. PT/ES/EN all agree on this rule,
   // which is why one helper covers every language we ship.
   function plural(n, keyMany, keyOne) {
@@ -268,16 +330,50 @@
     }
 
     if (!st.entry) return;
-    // re-label the placeholder options in the current language
+
+    // Refresh every bound select's option labels to the active language,
+    // preserving the currently selected values after a PT/ES/EN switch.
+    var entry = st.entry;
+    var keepA2 = $('#s-codA2').value;
+    fill($('#s-codA2'), t('selStatus'), entry.status.map(function (s) {
+      return { v: s.cod, l: s.cod + ' — ' + (clinical('status.' + entry.cod + '.' + s.cod) || s.titulo) };
+    }));
+    if (keepA2 && keepA2 !== '?') $('#s-codA2').value = keepA2;
+
     var ph = [t('selB1'), t('selB2'), t('selB3'), t('selB4')];
-    BKEYS.forEach(function (k, i) {
-      var s = $('#s-' + k);
-      if (s && s.options.length) s.options[0].textContent = ph[i];
+    entry.blocos.forEach(function (b, i) {
+      var lbl = $('[data-lbl="B' + (i + 1) + '"]');
+      if (lbl) lbl.textContent = clinical('bloco.' + entry.cod + '.b' + i) || b.label;
+      var selB = $('#s-codB' + (i + 1));
+      var keepB = selB.value;
+      fill(selB, ph[i], b.qual.map(function (q, qi) {
+        return { v: q.c, l: q.c + ' — ' + (clinical('qual.' + entry.cod + '.b' + i + '.q' + qi) || q.d) };
+      }));
+      if (keepB && keepB !== '?') selB.value = keepB;
+
+      var q = null, qi = -1;
+      if (keepB && keepB !== '?') {
+        b.qual.forEach(function (x, j) { if (x.c === keepB) { q = x; qi = j; } });
+      }
+      if (q && q.sub && q.sub.length) {
+        var host = $('#sub-B' + (i + 1));
+        var subSel = host && host.querySelector('select');
+        if (subSel) {
+          var keepSub = subSel.value;
+          var blocoLabel = clinical('bloco.' + entry.cod + '.b' + i) || b.label;
+          var subLbl = host.querySelector('.sub__lbl');
+          if (subLbl) subLbl.textContent = t('lblQualOf') + ' · ' + blocoLabel;
+          fill(subSel, t('selQual'), q.sub.map(function (x, si) {
+            return { v: x.c, l: clinical('sub.' + entry.cod + '.b' + i + '.q' + qi + '.s' + si) || x.d };
+          }));
+          if (keepSub && keepSub !== '?') subSel.value = keepSub;
+        }
+      }
     });
-    var sa = $('#s-codA2');
-    if (sa && sa.options.length) sa.options[0].textContent = t('selStatus');
-    var sc = $('#s-codA1');
-    if (sc && sc.options.length) sc.options[0].textContent = t('selCode');
+
+    if (st.entry.tipo) {
+      $('#tipoAval').textContent = '· ' + tipoLabel(st.entry.tipo);
+    }
   }
 
   function domainOf(key) {
@@ -358,7 +454,7 @@
     st.descA1 = clinical('cod.' + entry.cod) || entry.titulo;
     markDone('codA1', true);
 
-    $('#tipoAval').textContent = entry.tipo ? '· ' + entry.tipo : '';
+    $('#tipoAval').textContent = entry.tipo ? '· ' + tipoLabel(entry.tipo) : '';
 
     fill($('#s-codA2'), t('selStatus'), entry.status.map(function (s) {
       return { v: s.cod, l: s.cod + ' — ' + (clinical('status.' + entry.cod + '.' + s.cod) || s.titulo), d: { titulo: s.titulo } };
@@ -394,8 +490,10 @@
     markDone('codA2', true);
 
     if (status.qual && status.qual.length) {
-      buildSub('#sub-status', t('lblStatusQual'), status.qual, function (desc) {
-        st.statusQual = desc; renderPlate();
+      buildSub('#sub-status', t('lblStatusQual'), status.qual.map(function (q) {
+        return { c: q.c, d: q.d };
+      }), function (code) {
+        st.statusQual = code; renderPlate();
       });
     }
 
@@ -419,8 +517,7 @@
       return { v: q.c, l: q.d, d: { descricao: q.d } };
     }));
     sel.addEventListener('change', function (ev) {
-      var o = ev.target.options[ev.target.selectedIndex];
-      onPick(ev.target.value === '?' ? null : o.dataset.descricao);
+      onPick(ev.target.value === '?' ? null : ev.target.value);
     });
   }
 
@@ -445,15 +542,15 @@
       st.entry.blocos[idx].qual.forEach(function (x) { if (x.c === v) q = x; });
       st[key] = q.c;
       var qi = st.entry.blocos[idx].qual.indexOf(q);
-      st['descB' + n] = clinical('qual.' + st.entry.cod + '.b' + idx + '.q' + qi) || q.d;
+      st['descB' + n] = q.c; // structural; live text via resolvedDescB()
       markDone(key, true);
 
       if (q.sub && q.sub.length) {
         var blocoLabel = clinical('bloco.' + st.entry.cod + '.b' + idx) || st.entry.blocos[idx].label;
         buildSub('#sub-B' + n, t('lblQualOf') + ' · ' + blocoLabel, q.sub.map(function (x, si) {
-          return { c: x.c, d: clinical('sub.' + st.entry.cod + '.b' + idx + '.q' + st.entry.blocos[idx].qual.indexOf(q) + '.s' + si) || x.d };
-        }), function (desc) {
-          st['subB' + n] = desc; renderPlate();
+          return { c: x.c, d: clinical('sub.' + st.entry.cod + '.b' + idx + '.q' + qi + '.s' + si) || x.d };
+        }), function (code) {
+          st['subB' + n] = code; renderPlate();
         });
       }
 
@@ -482,10 +579,11 @@
   }
 
   function descFull() {
-    var head = st.descA1 + ' — ' + st.descA2 + (st.statusQual ? ' (' + st.statusQual + ')' : '');
+    var sq = resolvedStatusQual();
+    var head = resolvedDescA1() + ' — ' + resolvedDescA2() + (sq ? ' (' + sq + ')' : '');
     var parts = [1, 2, 3, 4].map(function (n) {
-      var d = st['descB' + n];
-      var s = st['subB' + n];
+      var d = resolvedDescB(n);
+      var s = resolvedSubB(n);
       return d + (s ? ': ' + s : '');
     });
     return head + ' | ' + parts.join(' | ');
@@ -510,22 +608,28 @@
       desc.innerHTML = '<span class="muted">' + esc(t('plateEmpty')) + '</span>';
     } else {
       var bits = [];
-      if (st.descA1) bits.push('<b>' + esc(st.descA1) + '</b>');
-      if (st.descA2) bits.push(esc(st.descA2) + (st.statusQual ? ' (' + esc(st.statusQual) + ')' : ''));
+      var d1 = resolvedDescA1();
+      var d2 = resolvedDescA2();
+      var sq = resolvedStatusQual();
+      if (d1) bits.push('<b>' + esc(d1) + '</b>');
+      if (d2) bits.push(esc(d2) + (sq ? ' (' + esc(sq) + ')' : ''));
       [1, 2, 3, 4].forEach(function (n) {
-        if (st['descB' + n]) {
-          bits.push(esc(st['descB' + n]) + (st['subB' + n] ? ': ' + esc(st['subB' + n]) : ''));
+        var db = resolvedDescB(n);
+        if (db) {
+          var sb = resolvedSubB(n);
+          bits.push(esc(db) + (sb ? ': ' + esc(sb) : ''));
         }
       });
-      desc.innerHTML = bits.length ? bits.join(' · ') : '<span class="muted">' + esc(st.domain.label) + '</span>';
+      var domainName = (t('domLabel') && t('domLabel')[st.domain.key]) || st.domain.label;
+      desc.innerHTML = bits.length ? bits.join(' · ') : '<span class="muted">' + esc(domainName) + '</span>';
     }
 
     var labels = [
       t('stCode'), t('stStatus'),
-      st.entry ? st.entry.blocos[0].label : '—',
-      st.entry ? st.entry.blocos[1].label : '—',
-      st.entry ? st.entry.blocos[2].label : '—',
-      st.entry ? st.entry.blocos[3].label : '—'
+      resolvedBlockLabel(0),
+      resolvedBlockLabel(1),
+      resolvedBlockLabel(2),
+      resolvedBlockLabel(3)
     ];
     $('#legend').innerHTML = segs.map(function (s, i) {
       return '<li' + (s == null ? ' class="is-empty"' : '') + '><b>' +
@@ -833,7 +937,7 @@
         '<div class="card__meta">' +
           '<span>' + e.status.length + ' ' + esc(t('cardStatuses')) + '</span>' +
           '<span>' + r.quals + ' ' + esc(t('cardQuals')) + '</span>' +
-          (e.tipo ? '<span class="mono">' + esc(e.tipo) + '</span>' : '') +
+          (e.tipo ? '<span class="mono">' + esc(tipoLabel(e.tipo)) + '</span>' : '') +
         '</div>' +
         '<button class="card__go" type="button" data-open="' + r.domain.key + '|' + e.cod + '">' +
           esc(t('cardOpen')) + '</button>' +

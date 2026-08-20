@@ -123,6 +123,10 @@ window.CBDF_I18N = {
     findNone: 'Nada encontrado. Tente um código (S03), um sistema (respiratória) ou uma palavra da descrição.',
     cardStatuses: 'status', cardQuals: 'qualificadores', cardOpen: 'Abrir no classificador →',
 
+    tipo_risco: 'risco',
+    tipo_funcional: 'funcional',
+    tipo_cinetico: 'cinético-funcional',
+
     fabTxt: 'Calculadora de qualificadores',
     cTitle: 'Calculadora de qualificadores',
     cLede: 'Ferramenta auxiliar para interpretar escores de instrumentos de avaliação. As correspondências têm caráter exclusivamente interpretativo e não constituem equivalências psicométricas nem evidências de validade.',
@@ -271,6 +275,10 @@ window.CBDF_I18N = {
     findNone: 'Nada encontrado. Prueba un código (S03), un sistema (respiratória) o una palabra de la descripción. Recuerda: el contenido clínico está en portugués.',
     cardStatuses: 'estados', cardQuals: 'calificadores', cardOpen: 'Abrir en el clasificador →',
 
+    tipo_risco: 'riesgo',
+    tipo_funcional: 'funcional',
+    tipo_cinetico: 'cinético-funcional',
+
     fabTxt: 'Calculadora de calificadores',
     cTitle: 'Calculadora de calificadores',
     cLede: 'Herramienta auxiliar para interpretar puntajes de instrumentos de evaluación. Las correspondencias son solo interpretativas y no constituyen equivalencias psicométricas ni evidencias de validez.',
@@ -418,6 +426,10 @@ window.CBDF_I18N = {
     btnClearQ: 'Clear', chipAll: 'All',
     findNone: 'Nothing found. Try a code (S03), a system (respiratória) or a word from the description. Remember: the clinical content is in Portuguese.',
     cardStatuses: 'statuses', cardQuals: 'qualifiers', cardOpen: 'Open in the classifier →',
+
+    tipo_risco: 'risk',
+    tipo_funcional: 'functional',
+    tipo_cinetico: 'kinetic-functional',
 
     fabTxt: 'Qualifier calculator',
     cTitle: 'Qualifier calculator',
