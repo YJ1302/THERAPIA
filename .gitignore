@@ -14,3 +14,4 @@ Thumbs.db
 # Source teaching deck: kept locally as design provenance, not redistributed.
 UMA CIF IA.pdf
 *.pdf
+.vercel
